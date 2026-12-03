@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#10131b">
+  <title>بررسی اطلاعات IP</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10131b; --panel: #191e2a; --panel2: #202737;
+      --text: #f3f5fa; --muted: #9aa5b7; --accent: #6d9cff;
+      --line: rgba(255,255,255,.09); --danger: #ff7777;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 22px 16px 30px;
+      background: radial-gradient(ellipse at 50% -15%, #243657 0, var(--bg) 55%);
+      color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    header { padding: 12px 2px 22px; }
+    .eyebrow { color: #8fb1ff; font-size: 12px; letter-spacing: .3px; }
+    h1 { margin: 7px 0 6px; font-size: 25px; }
+    .sub { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .card {
+      background: linear-gradient(145deg, rgba(33,41,57,.98), rgba(24,29,41,.98));
+      border: 1px solid var(--line); border-radius: 20px; padding: 17px;
+      box-shadow: 0 14px 40px rgba(0,0,0,.2); margin-bottom: 14px;
+    }
+    .label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 9px; }
+    input {
+      width: 100%; padding: 14px 13px; border-radius: 12px;
+      border: 1px solid var(--line); outline: none; background: #111722;
+      color: var(--text); font-size: 15px; direction: ltr; text-align: left;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      border: 0; border-radius: 12px; padding: 13px 15px; font: inherit;
+      font-size: 14px; font-weight: 650; cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: wait; }
+    .primary { width: 100%; margin-top: 11px; background: var(--accent); color: #081326; }
+    .secondary { width: 100%; margin-top: 9px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+    .status { min-height: 22px; color: var(--muted); font-size: 12px; margin-top: 10px; }
+    .error { color: var(--danger); }
+    .result { display: none; }
+    .ipline { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom: 15px; }
+    .ip { font-size: 21px; font-weight: 750; direction:ltr; text-align:left; overflow-wrap:anywhere; }
+    .copy { padding: 8px 11px; background: #2a3852; color: #dce7ff; white-space:nowrap; }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .item { background: rgba(255,255,255,.045); border:1px solid var(--line); border-radius:12px; padding:11px; min-width:0; }
+    .item small { display:block; color:var(--muted); font-size:11px; margin-bottom:6px; }
+    .item strong { display:block; font-size:13px; font-weight:600; overflow-wrap:anywhere; line-height:1.6; }
+    .note { color:var(--muted); font-size:11px; line-height:1.8; padding: 2px 4px; }
+    @media (max-width:360px) { .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">ابزار شبکه · IP LOOKUP</div>
+      <h1>بررسی اطلاعات IP</h1>
+      <p class="sub">آدرس IP عمومی خودت را بررسی کن یا یک IP را برای مشاهده اطلاعات تقریبی شبکه وارد کن.</p>
+    </header>
+
+    <section class="card">
+      <label class="label" for="ipInput">آدرس IP (اختیاری)</label>
+      <input id="ipInput" type="text" inputmode="url" autocomplete="off" placeholder="مثلاً 8.8.8.8" />
+      <button class="primary" id="lookupBtn">بررسی این IP</button>
+      <button class="secondary" id="myIpBtn">پیدا کردن IP عمومی من</button>
+      <div class="status" id="status" role="status"></div>
+    </section>
+
+    <section class="card result" id="result">
+      <div class="ipline">
+        <div class="ip" id="ipValue">—</div>
+        <button class="copy" id="copyBtn">کپی IP</button>
+      </div>
+      <div class="grid">
+        <div class="item"><small>کشور</small><strong id="country">—</strong></div>
+        <div class="item"><small>شهر / منطقه</small><strong id="city">—</strong></div>
+        <div class="item"><small>ارائه‌دهنده اینترنت</small><strong id="isp">—</strong></div>
+        <div class="item"><small>سازمان</small><strong id="org">—</strong></div>
+        <div class="item"><small>منطقه زمانی</small><strong id="timezone">—</strong></div>
+        <div class="item"><small>کد کشور</small><strong id="countryCode">—</strong></div>
+      </div>
+    </section>
+    <p class="note">اطلاعات مکانی IP تقریبی است و ممکن است شهر یا موقعیت واقعی کاربر را نشان ندهد. این ابزار IP کاربران تلگرام را از روی نام کاربری یا پروفایل استخراج نمی‌کند.</p>
+  </main>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#10131b'); tg.setBackgroundColor('#10131b'); } catch (_) {} }
+
+    const $ = (id) => document.getElementById(id);
+    const status = $('status');
+    const result = $('result');
+    let currentIp = '';
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.className = 'status' + (isError ? ' error' : '');
+    }
+    function put(id, value) { $(id).textContent = value || 'نامشخص'; }
+
+    async function lookup(ip = '') {
+      const lookupBtn = $('lookupBtn'), myIpBtn = $('myIpBtn');
+      lookupBtn.disabled = myIpBtn.disabled = true;
+      result.style.display = 'none';
+      setStatus('در حال دریافت اطلاعات…');
+      try {
+        const endpoint = ip ? `https://ipwho.is/${encodeURIComponent(ip)}` : 'https://ipwho.is/';
+        const response = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
+        if (!response.ok) throw new Error('ارتباط با سرویس اطلاعات IP ناموفق بود.');
+        const data = await response.json();
+        if (!data.success) throw new Error(data.message || 'آدرس IP معتبر نیست.');
+        currentIp = data.ip || '';
+        put('ipValue', currentIp);
+        put('country', data.country);
+        put('city', [data.city, data.region].filter(Boolean).join('، '));
+        put('isp', data.connection?.isp);
+        put('org', data.connection?.org || data.connection?.domain);
+        put('timezone', data.timezone?.id || data.timezone?.utc);
+        put('countryCode', data.country_code);
+        result.style.display = 'block';
+        setStatus('اطلاعات با موفقیت دریافت شد.');
+      } catch (error) {
+        setStatus(error.message || 'خطایی رخ داد. دوباره تلاش کن.', true);
+      } finally {
+        lookupBtn.disabled = myIpBtn.disabled = false;
+      }
+    }
+
+    $('lookupBtn').addEventListener('click', () => {
+      const ip = $('ipInput').value.trim();
+      if (!ip) { setStatus('ابتدا یک IP وارد کن یا از دکمه IP عمومی من استفاده کن.', true); return; }
+      lookup(ip);
+    });
+    $('myIpBtn').addEventListener('click', () => lookup());
+    $('copyBtn').addEventListener('click', async () => {
+      if (!currentIp) return;
+      try {
+        await navigator.clipboard.writeText(currentIp);
+        setStatus('IP کپی شد.');
+      } catch (_) { setStatus('کپی خودکار ممکن نیست؛ IP را دستی انتخاب کن.', true); }
+    });
+  </script>
+</body>
+</html>
